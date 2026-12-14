@@ -4790,7 +4790,7 @@ h1{font-size:21px;color:#1B5E20;margin:0}.sub{color:#555;margin:2px 0 0}table{wi
   };
   const GX_NO = ['antenatal', 'labour-delivery'];   // these two keep their drafts in their own tables (see gd...)
   let gxIdentityId = '', gxOk = false, gxErr = '', gxDrafts = [], gxDept = '', gxCur = null, gxArmed = {};
-  const PORTAL_VERSION = 'v63';
+  const PORTAL_VERSION = 'v64';
   { const vt = document.createElement('div'); vt.id = 'verTag'; vt.textContent = PORTAL_VERSION; vt.style.cssText = 'position:fixed;right:8px;bottom:6px;font-size:11px;color:#6b7a6b;background:rgba(255,255,255,.8);padding:1px 6px;border-radius:6px;z-index:50'; document.body.appendChild(vt); }
   const gxArm = (cont, kind, ctx, pid, name) => { gxArmed[cont] = { cont, kind, ctx: ctx || '', pid: pid || '', name: name || '', t: Date.now() }; };
   const gxKey = c => `${gxDept}#${c.kind}#${c.ctx}`;
@@ -7743,7 +7743,8 @@ table{width:100%;border-collapse:collapse;margin:6px 0}th,td{border:1px solid #b
         <div class="f"><label>Born before 37 weeks</label>${ldSel('cr_pre', ['Not known', 'No', 'Yes'])}</div>
         <div class="f"><label>Weeks of pregnancy at birth <span class="unit">22 to 42, needed if born early</span></label><input id="cr_gaw" type="number" min="22" max="42" step="1" inputmode="numeric"></div>
         <div class="f"><label>HIV exposure</label>${ldSel('cr_hiv', CW_HIV)}</div></div>
-      <div id="crHivNote" class="notice" style="display:none;margin-top:8px">Exposed child: refer for the early HIV test (about 6 weeks of age) and ask the HIV clinic about cotrimoxazole.</div>
+      <div id="crHivNote" class="notice" style="display:none;margin-top:8px">Exposed child: refer for the early HIV test (about 6 weeks of age) and ask the HIV clinic about cotrimoxazole.
+        <div class="f" style="margin-top:8px;max-width:320px"><label>Infant ARV prophylaxis at birth <span class="req">*</span></label>${ldSelBlank('cr_arv', ['Given', 'Not given', 'Not known'])}</div></div>
       <h5>Vaccines the child already had</h5><div class="vit">Copy the dates from the child's health record book. Leave a box empty if the dose was not given.</div>
       <div class="grid3" style="margin-top:6px">${rows}${age >= 183 ? `<div class="f"><label>Vitamin A (last dose)</label><input id="cr_pd_VITA" type="date" min="${esc(p.date_of_birth)}" max="${today10()}"></div>` : ''}${age >= 365 ? `<div class="f"><label>Deworming (last dose)</label><input id="cr_pd_WORM" type="date" min="${esc(p.date_of_birth)}" max="${today10()}"></div>` : ''}</div>
       <div class="f" style="margin-top:8px"><label>Notes</label><textarea id="cr_note" rows="2"></textarea></div>
@@ -7756,6 +7757,7 @@ table{width:100%;border-collapse:collapse;margin:6px 0}th,td{border:1px solid #b
       clearErrs(document.getElementById('cwForm')); const errs = [], bw = wtG(val('cr_bw')), prior = {};
       if (!val('cr_cg').trim()) errs.push(['cr_cg', 'Enter the caregiver.']); if (!val('cr_rel')) errs.push(['cr_rel', 'Choose the relationship.']); if (!val('cr_pl')) errs.push(['cr_pl', 'Choose where the child was born.']);
       if (bw !== null && (bw < 400 || bw > 6500)) errs.push(['cr_bw', 'Birth weight 0.4 to 6.5 kg (400 to 6500 g), for example 2.5.']);
+      if (val('cr_hiv') === CW_HIV[2] && !val('cr_arv')) errs.push(['cr_arv', 'Say if the baby was given ARV prophylaxis at birth, or choose Not known.']);
       const gaw = val('cr_gaw') ? Number(val('cr_gaw')) : null;
       if (gaw !== null && (!Number.isInteger(gaw) || gaw < 22 || gaw > 42)) errs.push(['cr_gaw', 'Enter whole weeks, 22 to 42.']);
       else if (gaw !== null && gaw >= 37 && val('cr_pre') === 'Yes') errs.push(['cr_gaw', 'That is 37 weeks or more, but "born before 37 weeks" says Yes. Correct one of them.']);
@@ -7769,7 +7771,7 @@ table{width:100%;border-collapse:collapse;margin:6px 0}th,td{border:1px solid #b
       try {
         const now = cwNow(), reg = await cwNextReg(new Date().getFullYear()), key = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         await cwPut({ patient_id: S(pid), record_id: S('cw#' + key), record_type: S('child-welfare'), cw_no: S(reg.no), cw_year: S(reg.year), cw_seq: { N: String(reg.seq) }, client_id: S(p.client_id || ''), patient_name: S(p.full_name || ''), sex: S(p.sex || ''), dob: S(p.date_of_birth), registered_at: S(now), age_days_at_reg: anN(age),
-          caregiver_name: S(val('cr_cg').trim()), caregiver_rel: S(val('cr_rel')), caregiver_phone: val('cr_ph').trim() ? S(val('cr_ph').trim()) : undefined, birth_place: S(val('cr_pl')), birth_weight: bw !== null ? anN(bw) : undefined, premature: S(val('cr_pre')), ga_birth_wk: gaw !== null ? anN(gaw) : undefined, hiv_exposure: S(val('cr_hiv')),
+          caregiver_name: S(val('cr_cg').trim()), caregiver_rel: S(val('cr_rel')), caregiver_phone: val('cr_ph').trim() ? S(val('cr_ph').trim()) : undefined, birth_place: S(val('cr_pl')), birth_weight: bw !== null ? anN(bw) : undefined, premature: S(val('cr_pre')), ga_birth_wk: gaw !== null ? anN(gaw) : undefined, hiv_exposure: S(val('cr_hiv')), arv_birth: val('cr_hiv') === CW_HIV[2] && val('cr_arv') ? S(val('cr_arv')) : undefined,
           prior_json: Object.keys(prior).length ? S(JSON.stringify(prior)) : undefined, notes: val('cr_note').trim() ? S(val('cr_note').trim()) : undefined, ...cwStamp(now) });
         await cwRefresh(); cwClose(); cwRenderAll();
         cwNote(`<b>${esc(p.full_name || '')}</b> registered (${esc(reg.no)}). <button class="btn-sm b-rel" data-cwact="visit|cw#${esc(key)}" style="margin-left:8px">Record the first visit now</button>`, 'ok');
@@ -7969,7 +7971,7 @@ table{width:100%;border-collapse:collapse;margin:6px 0}th,td{border:1px solid #b
         ${rfs.length ? refBtns('cw', e.record_id) : ''}<button class="btn-sm ghost" id="cwCancel" style="margin-left:auto">Close view</button></div>
       ${!cl && nx ? `<div class="vit">Next: <b>${esc(nx.label)}</b> on ${anDate(nx.date)}${nx.overdue ? ' <span style="color:#C62828">(' + nx.late + ' days overdue)</span>' : ''}</div>` : ''}
       <h5>Registration</h5><div class="grid3" style="font-size:13.5px;line-height:1.7"><div>${kv('Registered', fmtDate(e.registered_at))}${kv('Born', anDate(cwDob(e)) + ' (' + cwAgeText(age) + ' old)')}${kv('Where born', e.birth_place)}${kv('Birth weight', e.birth_weight ? e.birth_weight + ' g' : '')}</div>
-        <div>${kv('Caregiver', e.caregiver_name + ' (' + (e.caregiver_rel || '') + ')')}${kv('Caregiver phone', e.caregiver_phone)}${kv('Born before 37 weeks', e.premature)}${kv('Weeks of pregnancy at birth', e.ga_birth_wk)}${e.premature === 'Yes' && cwGaWk(e) === null && canCw ? `<div><button class="btn-sm ghost" data-cwact="gaw|${esc(e.record_id)}">Add weeks at birth</button></div>` : ''}</div><div>${kv('HIV exposure', e.hiv_exposure)}${kv('Notes', e.notes)}</div></div>
+        <div>${kv('Caregiver', e.caregiver_name + ' (' + (e.caregiver_rel || '') + ')')}${kv('Caregiver phone', e.caregiver_phone)}${kv('Born before 37 weeks', e.premature)}${kv('Weeks of pregnancy at birth', e.ga_birth_wk)}${e.arv_birth ? kv('Infant ARV at birth', e.arv_birth) : ''}${e.premature === 'Yes' && cwGaWk(e) === null && canCw ? `<div><button class="btn-sm ghost" data-cwact="gaw|${esc(e.record_id)}">Add weeks at birth</button></div>` : ''}</div><div>${kv('HIV exposure', e.hiv_exposure)}${kv('Notes', e.notes)}</div></div>
       <div class="stamp" style="margin-top:6px">Registered by ${esc(e.entered_by || '')} · ${fmtDate(e.entered_at)}</div>
       ${cwCorrNote(e, age) ? `<div class="notice" style="margin:8px 0">${esc(cwCorrNote(e, age))}</div>` : ''}<h5>Growth charts (WHO)</h5>${cwSex(e) ? cwChartSvg(e, vs, null, 'wfa') + (vs.some(v => v.length) ? cwChartSvg(e, vs, null, 'lhfa') : '') : '<div class="vit">The sex is not on the client record, so the WHO chart cannot be drawn. Add it at the front desk.</div>'}
       <h5>Vaccine card</h5>${cwCardHtml(e)}
@@ -8321,7 +8323,7 @@ table{width:100%;border-collapse:collapse;margin:6px 0}th,td{border:1px solid #b
   async function nbFetchLd() {
     const have = new Set((typeof cwRecs !== 'undefined' ? cwRecs : []).filter(r => String(r.record_id).startsWith('cw#')).map(r => r.patient_id));
     for (const n of nbRecs.filter(x => x.status === 'registered' && x.baby_patient_id && !have.has(x.baby_patient_id) && x.mother_patient_id && x.baby_record_id && !nbLd[x.notice_id])) {
-      try { const r = await (await getClient()).send(new GetItemCommand({ TableName: LD_TABLE, Key: { patient_id: { S: n.mother_patient_id }, record_id: { S: n.baby_record_id } } })); if (r.Item) nbLd[n.notice_id] = unmarshal(r.Item); } catch (e) { /* no access: the form is just not prefilled */ }
+      try { const r = await (await getClient()).send(new GetItemCommand({ TableName: LD_TABLE, Key: { patient_id: { S: n.mother_patient_id }, record_id: { S: n.baby_record_id } } })); if (r.Item) { const bl = unmarshal(r.Item); try { if (bl.adm_id) { const ad = await (await getClient()).send(new GetItemCommand({ TableName: LD_TABLE, Key: { patient_id: { S: n.mother_patient_id }, record_id: { S: bl.adm_id } } })); if (ad.Item) bl.mother_hiv = unmarshal(ad.Item).hiv || ''; } } catch (e2) { /* admission not readable: fall back to the baby's ARV entry */ } nbLd[n.notice_id] = bl; } } catch (e) { /* no access: the form is just not prefilled */ }
     }
   }
   function renderCwBorn() {
@@ -8332,16 +8334,19 @@ table{width:100%;border-collapse:collapse;margin:6px 0}th,td{border:1px solid #b
     el.innerHTML = `<div class="data-card" style="border-left:4px solid #2E7D5B"><h4>Born here, to register (${rows.length})</h4>
       <div class="vit" style="margin-bottom:8px">Babies born live in Labour &amp; Delivery. Birth weight and the vaccines given at birth come from the delivery record, so you do not type them again. A baby can be registered here once the front desk has registered the baby.</div>
       <table class="data-table"><thead><tr><th>Baby</th><th>Born</th><th>Birth weight</th><th>Given at birth</th><th></th></tr></thead><tbody>${rows.map(n => { const l = nbLd[n.notice_id] || {}, p = n.baby_patient_id ? cwPat(n.baby_patient_id) : null, vx = [l.bcg === 'Given' ? 'BCG' : '', l.opv0 === 'Given' ? 'OPV 0' : '', l.hepb0 === 'Given' ? 'Hep B 0' : ''].filter(Boolean).join(', ');
-        return `<tr class="rowbar ${n.status === 'registered' ? 'green' : ''}"><td><b>${esc((p && p.full_name) || n.baby_name)}</b></td><td>${esc(n.date_of_birth || '—')}</td><td>${l.weight ? esc(wtTxt(Number(l.weight))) : '—'}</td><td>${esc(vx || '—')}</td>
+        return `<tr class="rowbar ${n.status === 'registered' ? 'green' : ''}"><td><b>${esc((p && p.full_name) || n.baby_name)}</b>${nbHivOf(l) === CW_HIV[2] ? ' <span class="st rej">HIV-exposed</span>' : ''}</td><td>${esc(n.date_of_birth || '—')}</td><td>${l.weight ? esc(wtTxt(Number(l.weight))) : '—'}</td><td>${esc(vx || '—')}</td>
         <td>${n.status === 'registered' ? (canCw ? `<button class="btn-sm b-rel" data-cwact="reg|p:${esc(n.baby_patient_id)}">Register for the clinic</button>` : '') : '<span class="vit">Waiting for the front desk to register the baby</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
   }
+  // Mother's HIV status from the delivery record: Reactive -> exposed; Non-reactive -> negative; anything else -> not filled in
+  const nbHivOf = l => anReactive(l.mother_hiv) || (!l.mother_hiv && l.arv) ? CW_HIV[2] : l.mother_hiv === 'Non-reactive' ? CW_HIV[1] : '';
   function nbPrefillCw(pid) {
     const n = nbRecs.find(x => x.baby_patient_id === pid && x.status === 'registered'), l = n && nbLd[n.notice_id]; if (!l) return;
     const set = (id, v) => { const e = document.getElementById(id); if (e && v) e.value = v; };
     set('cr_pl', 'This clinic'); set('cr_rel', 'Mother'); if (l.ga_birth) { set('cr_pre', l.preterm === 'yes' ? 'Yes' : 'No'); set('cr_gaw', String(Math.max(22, Math.min(42, Math.floor(Number(l.ga_birth) / 7))))); }
     if (l.weight) { const w = document.getElementById('cr_bw'); if (w) { w.value = String(l.weight); w.dispatchEvent(new Event('input', { bubbles: true })); } }
+    const hv = nbHivOf(l); if (hv) { set('cr_hiv', hv); document.getElementById('cr_hiv').dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('crHivNote').style.display = hv === CW_HIV[2] ? '' : 'none'; if (hv === CW_HIV[2] && l.arv) set('cr_arv', l.arv); }
     const d = ldD10(l.birth_at || (n && n.date_of_birth)); if (l.bcg === 'Given') set('cr_pd_BCG', d); if (l.opv0 === 'Given') set('cr_pd_OPV0', d);
-    const w2 = document.getElementById('cr_bw'); const grid = w2 && w2.closest('.grid3'); if (grid) grid.insertAdjacentHTML('beforebegin', '<div class="notice" style="margin:6px 0">Filled in from the delivery record: where born, birth weight, and the vaccines given at birth. Check them, then register.</div>');
+    const w2 = document.getElementById('cr_bw'); const grid = w2 && w2.closest('.grid3'); if (grid) grid.insertAdjacentHTML('beforebegin', '<div class="notice" style="margin:6px 0">Filled in from the delivery record: where born, birth weight, the vaccines given at birth and the mother\'s HIV status. Check them, then register.</div>');
   }
 
   // ================= Lab: one card per person per request =================
