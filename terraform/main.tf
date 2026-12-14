@@ -183,6 +183,31 @@ resource "aws_dynamodb_table" "child_welfare_records" {
 
 # Newborn notices: a tiny hand-off list. One row per baby born live here, holding only the
 # baby's name, sex, date of birth and the mother's phone (plus pointers the clinic screens use).
+# Front-desk visits for the five midwife departments. Clinicians have no access to this table,
+# so midwife visits are blocked by IAM, not just hidden on screen.
+resource "aws_dynamodb_table" "midwife_visits" {
+  name         = "vidacare-midwife-visits"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "patient_id"
+  range_key    = "record_type"
+
+  attribute {
+    name = "patient_id"
+    type = "S"
+  }
+
+  attribute {
+    name = "record_type"
+    type = "S"
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+
+  tags = { Project = "VidaCare" }
+}
+
 resource "aws_dynamodb_table" "newborn_notices" {
   name         = "vidacare-newborn-notices"
   billing_mode = "PAY_PER_REQUEST"
@@ -335,7 +360,8 @@ module "iam_front_desk" {
     { sid = "BillingRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.billing.arn] },
     { sid = "VisitsRW", actions = local.rw_actions, resource_arns = [aws_dynamodb_table.visits.arn] },
     { sid = "LabourDeliveryRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.labour_delivery_records.arn] },
-    { sid = "NewbornNoticesRW", actions = local.rw_actions, resource_arns = [aws_dynamodb_table.newborn_notices.arn] }
+    { sid = "NewbornNoticesRW", actions = local.rw_actions, resource_arns = [aws_dynamodb_table.newborn_notices.arn] },
+    { sid = "MidwifeVisitsRW", actions = local.rw_actions, resource_arns = [aws_dynamodb_table.midwife_visits.arn] }
   ]
 }
 
@@ -348,6 +374,7 @@ module "iam_antenatal" {
     { sid = "LabRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.lab_results.arn] },
     { sid = "LabRequestsRW", actions = local.rw_actions, resource_arns = [aws_dynamodb_table.lab_requests.arn] },
     { sid = "VisitsRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.visits.arn] },
+    { sid = "MidwifeVisitsRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.midwife_visits.arn] },
     { sid = "PrescriptionsRW", actions = local.rw_actions, resource_arns = [aws_dynamodb_table.prescriptions.arn] },
     { sid = "InventoryRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.pharmacy_inventory.arn] },
     { sid = "LabourDeliveryRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.labour_delivery_records.arn] },
@@ -365,6 +392,7 @@ module "iam_labour_delivery" {
     { sid = "LabRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.lab_results.arn] },
     { sid = "LabRequestsRW", actions = local.rw_actions, resource_arns = [aws_dynamodb_table.lab_requests.arn] },
     { sid = "VisitsRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.visits.arn] },
+    { sid = "MidwifeVisitsRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.midwife_visits.arn] },
     { sid = "PrescriptionsRW", actions = local.rw_actions, resource_arns = [aws_dynamodb_table.prescriptions.arn] },
     { sid = "InventoryRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.pharmacy_inventory.arn] },
     { sid = "NewbornNoticesRW", actions = local.rw_actions, resource_arns = [aws_dynamodb_table.newborn_notices.arn] }
@@ -379,6 +407,7 @@ module "iam_postnatal" {
     { sid = "PostnatalRW", actions = local.rw_actions, resource_arns = ["${aws_dynamodb_table.postnatal_records.arn}", "${aws_dynamodb_table.postnatal_records.arn}/index/*"] },
     { sid = "LabRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.lab_results.arn] },
     { sid = "VisitsRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.visits.arn] },
+    { sid = "MidwifeVisitsRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.midwife_visits.arn] },
     { sid = "LabourDeliveryRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.labour_delivery_records.arn] },
     { sid = "AntenatalRead", actions = local.read_actions, resource_arns = ["${aws_dynamodb_table.antenatal_records.arn}", "${aws_dynamodb_table.antenatal_records.arn}/index/*"] },
     { sid = "LabRequestsRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.lab_requests.arn] },
@@ -395,6 +424,7 @@ module "iam_family_planning" {
     { sid = "PatientRecordsRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.patient_records.arn] },
     { sid = "FamilyPlanningRW", actions = local.rw_actions, resource_arns = ["${aws_dynamodb_table.family_planning_records.arn}", "${aws_dynamodb_table.family_planning_records.arn}/index/*"] },
     { sid = "VisitsRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.visits.arn] },
+    { sid = "MidwifeVisitsRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.midwife_visits.arn] },
     { sid = "PostnatalRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.postnatal_records.arn] },
     { sid = "PrescriptionsRW", actions = local.rw_actions, resource_arns = [aws_dynamodb_table.prescriptions.arn] },
     { sid = "InventoryRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.pharmacy_inventory.arn] }
@@ -409,6 +439,7 @@ module "iam_child_welfare" {
     { sid = "ChildWelfareRW", actions = local.rw_actions, resource_arns = ["${aws_dynamodb_table.child_welfare_records.arn}", "${aws_dynamodb_table.child_welfare_records.arn}/index/*"] },
     { sid = "LabRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.lab_results.arn] },
     { sid = "VisitsRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.visits.arn] },
+    { sid = "MidwifeVisitsRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.midwife_visits.arn] },
     { sid = "LabourDeliveryRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.labour_delivery_records.arn] },
     { sid = "PostnatalRead", actions = local.read_actions, resource_arns = [aws_dynamodb_table.postnatal_records.arn] },
     { sid = "PrescriptionsRW", actions = local.rw_actions, resource_arns = [aws_dynamodb_table.prescriptions.arn] },
@@ -505,6 +536,7 @@ module "iam_admin" {
       aws_dynamodb_table.child_welfare_records.arn,
       aws_dynamodb_table.labour_delivery_records.arn,
       aws_dynamodb_table.newborn_notices.arn,
+      aws_dynamodb_table.midwife_visits.arn,
       aws_dynamodb_table.referral_access.arn,
       aws_dynamodb_table.lab_results.arn,
       aws_dynamodb_table.pharmacy_inventory.arn,
